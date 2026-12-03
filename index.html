@@ -43,6 +43,8 @@
   .rostkredit { position:fixed; right:8px; bottom:6px; max-width:44vw; font:11px/1.35 "Trebuchet MS",Verdana,sans-serif;
     color:#4a3f39; opacity:.55; text-align:right; z-index:40; }
   .rostkredit a { color:inherit; }
+  /* röstkrediten är finstilt: den tar inga tryck från spelet och står till vänster om Lgr22-märket */
+  .rostkredit { right:84px; pointer-events:none; } .rostkredit a { pointer-events:auto; }
   @media (max-width:520px){ .rostkredit { font-size:10px; max-width:52vw; } }
 </style>
 <style>
@@ -228,21 +230,42 @@ const SAY_FILES = {
   'Bär brickan till dörren med samma siffra.': 'roster/say-roomsvc.mp3',
 };
 const sayAudio = {};
+/* En rad i taget och ingen rad klipps av: säger appen något medan en rad spelas
+   väntar den nya tills den förra är slut (högst 2 väntar, aldrig samma två gånger i rad).
+   sayStop() (ljudet av, menyn) stoppar och tömmer kön. */
+let sayNow = null, sayNowText = null, sayKo = [];
+function sayPlaying() { return !!(sayNow && !sayNow.paused && !sayNow.ended); }
+function sayStart(text) {
+  const file = SAY_FILES[text];
+  try {
+    let a = sayAudio[file];
+    if (!a) { a = new Audio(file); a.preload = 'auto'; a.volume = 0.95; sayAudio[file] = a; a.addEventListener('ended', function () { if (sayNow === a) sayNext(); }); }
+    a.currentTime = 0;
+    sayNow = a; sayNowText = text;
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(function () { if (sayNow === a) { sayNow = null; sayNowText = null; } speakSynth(text); sayNext(); });
+  } catch (e) { sayNow = null; sayNowText = null; speakSynth(text); }
+}
+function sayNext() {
+  if (sayPlaying()) return;
+  sayNow = null; sayNowText = null;
+  const t = sayKo.shift();
+  if (t) sayStart(t);
+}
+function sayStop() {
+  sayKo = [];
+  if (sayNow) { try { sayNow.pause(); sayNow.currentTime = 0; } catch (e) {} }
+  sayNow = null; sayNowText = null;
+}
 function speak(text) {
   if (!G.soundOn || !text) return;
-  const file = SAY_FILES[text];
-  if (file) {
-    try {
-      let a = sayAudio[file];
-      if (!a) { a = new Audio(file); a.preload = 'auto'; a.volume = 0.95; sayAudio[file] = a; }
-      a.pause();
-      a.currentTime = 0;
-      const pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { speakSynth(text); });
-      return;
-    } catch (e) {}
+  if (!SAY_FILES[text]) { speakSynth(text); return; }
+  if (sayPlaying()) {
+    const last = sayKo.length ? sayKo[sayKo.length - 1] : sayNowText;
+    if (last !== text) { sayKo.push(text); if (sayKo.length > 2) sayKo.shift(); }
+    return;
   }
-  speakSynth(text);
+  sayStart(text);
 }
 
 function speakSynth(text) {
@@ -3329,6 +3352,7 @@ function pointerDown(px, py) {
   if (inRect(p, { x: 776, y: 16, w: 68, h: 72 })) {
     G.soundOn = !G.soundOn;
     saveSound();
+    if (!G.soundOn) sayStop();
     if (G.soundOn) { sfx.sparkle(); speak('Ljud på'); }
     return;
   }
@@ -3383,7 +3407,7 @@ function pointerDown(px, py) {
     sfx.sparkle();
     return;
   }
-  if (inRect(p, { x: 906, y: 16, w: 78, h: 72 })) { G.menu = true; return; }
+  if (inRect(p, { x: 906, y: 16, w: 78, h: 72 })) { sayStop(); G.menu = true; return; }
   if (inRect(p, { x: 840, y: 16, w: 66, h: 72 })) {
     G.help = true;
     const mm2 = SCENE_META.filter(function(x) { return x.id === G.scene; })[0];
