@@ -1,6 +1,6 @@
 // Offline-cache: appen fungerar efter första besöket, även utan nät.
-const CACHE = 'marre-lilla-hotellet-v4'
-const ASSETS = ["kotten.js", "extra.js", "icon-180.png", "icon-192.png", "icon-512.png", "icon-hotel.svg", "icon.svg", "index.html", "p5.min.js"];
+const CACHE = 'marre-lilla-hotellet-v5'
+const ASSETS = ["kotten.js", "kotten/hej-utan.svg", "extra.js", "icon-180.png", "icon-192.png", "icon-512.png", "icon-hotel.svg", "icon.svg", "index.html", "p5.min.js"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
