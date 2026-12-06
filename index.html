@@ -25,6 +25,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23fdf3e7'/%3E%3Cpath%20d='M3%2013L16%204l13%209z'%20fill='%23ef8064'/%3E%3Crect%20x='6'%20y='13'%20width='20'%20height='13'%20rx='2'%20fill='%23fffaf3'/%3E%3Crect%20x='9'%20y='16'%20width='5'%20height='4'%20rx='1'%20fill='%23f7c948'/%3E%3Crect%20x='18'%20y='16'%20width='5'%20height='4'%20rx='1'%20fill='%23f7c948'/%3E%3Crect%20x='14'%20y='21'%20width='4'%20height='5'%20rx='1'%20fill='%234a3f39'/%3E%3C/svg%3E">
+  <script src="https://www.skolappar.org/kotten.js" defer></script>
   <script src="p5.min.js"></script>
   <script src="kotten.js"></script>
   <script>p5.disableFriendlyErrors = true;</script>
@@ -67,6 +68,19 @@
 // ============================================================
 
 const W = 1000, H = 700;
+
+// Skolappar's snippet (in <head>): a praktik day is a round, for a teacher's class mode.
+const report = (name, value) => window.skolappar?.event(name, value);
+let roundMisses = 0;   // wrong tries in the day's own job, for round_done's share
+function wrongTry() {
+  report('hint');
+  if (PRAKTIK.started && !PRAKTIK.finished && !G.dayDone && G.scene === praktikLevel().id) roundMisses++;
+}
+function roundStart(newLevel) {
+  roundMisses = 0;
+  report('round_start');
+  if (newLevel) report('level', PRAKTIK.step + 1);
+}
 const VIEW = { s: 1, ox: 0, oy: 0 };
 
 const PAL = {
@@ -1003,6 +1017,7 @@ const REC = {
     } else {
       hit.state = 'sad';
       sfx.bad();
+      wrongTry();
       setMood('yuck', 1200);
       toast('Fel nyckel · rum ' + hit.num, 1500);
       setTimeout(() => { if (hit.state === 'sad') hit.state = 'wait'; }, 900);
@@ -1153,6 +1168,7 @@ const KIT = {
       this.order = random(FOODS);
     } else {
       sfx.bad();
+      wrongTry();
       this.guestMood = 'sad';
       toast('Fel mat · ville ha ' + FOOD_NAMES[this.order], 1600);
     }
@@ -2221,9 +2237,12 @@ function startPraktikDay() {
   savePraktik();
   switchScene(lv.id);
   G.help = true;
+  roundStart(true);
 }
 
 function openDayDone() {
+  const need = praktikLevel().need;
+  report('round_done', Math.round(100 * need / (need + roundMisses)));
   PRAKTIK.count = praktikLevel().need;
   savePraktik();
   G.dayDone = { last: PRAKTIK.step >= LADDER.length - 1 };
@@ -2252,6 +2271,7 @@ function nextPraktikDay() {
   G.dayDone = null;
   switchScene(lv.id);
   G.help = true;
+  roundStart(true);
 }
 
 function setup() {
@@ -2268,6 +2288,7 @@ function setup() {
     G.scene = praktikLevel().id;
     G.seen[G.scene] = true;
     G.help = false;
+    roundStart(false);   // a day left unfinished goes on
   }
   if (!PRAKTIK.started) {
     G.help = false;

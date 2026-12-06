@@ -1103,6 +1103,7 @@ const BREAK = {
     } else if (best) {
       toast('Fel färg', 1100);
       sfx.bad();
+      wrongTry();
       f.x = f.hx; f.y = f.hy;
     } else {
       f.x = f.hx; f.y = f.hy;
@@ -1275,6 +1276,7 @@ const ROOMSVC = {
     } else if (hit) {
       toast('Fel dörr', 1200);
       sfx.bad();
+      wrongTry();
       tr.x = tr.hx; tr.y = tr.hy;
     } else {
       tr.x = tr.hx; tr.y = tr.hy;
